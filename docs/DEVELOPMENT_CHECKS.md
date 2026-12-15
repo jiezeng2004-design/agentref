@@ -15,6 +15,7 @@ node --check integrations/antigravity/agentref-runtime/cdp.mjs
 node --check integrations/antigravity/agentref-runtime/broker.mjs
 node --check integrations/antigravity/agentref-runtime/runtime.mjs
 node --check integrations/antigravity/agentref-runtime/client.js
+python -X utf8 scripts/check_compatibility.py
 python -X utf8 scripts/check_scale.py --sessions 3 --turns 3 --width 64
 python -X utf8 scripts/check_index_query.py --rows 12000 --repeats 5
 python -X utf8 scripts/check_jsonl_streaming.py --records 2500 --width 16384

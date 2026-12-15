@@ -75,3 +75,12 @@ test('foreign and malformed candidate refs cannot become native chips', async ()
   assert.equal(rows.length, 1);
   assert.equal(h.source.onPick({ candidate: { value: JSON.stringify({ kind: 'session', ref: 'dsh:../secret', title: 'invalid' }) } }), undefined);
 });
+
+test('native candidates pass Chinese keywords through without reading context', async () => {
+  const h = await harness(() => reply({ ok: true, sessions: [row] }));
+  const candidates = await h.source.candidates({}, request('DSH：课件'));
+  assert.equal(candidates.length, 1);
+  assert.match(h.requests[0].url, /agent=dsh&query=/);
+  assert.ok(decodeURIComponent(h.requests[0].url).includes('query=课件'));
+  assert.equal(h.requests.length, 1);
+});

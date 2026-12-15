@@ -4,6 +4,7 @@ import sqlite3
 from pathlib import Path
 
 from ._index_metadata import _path_name, _search_casefold
+from .sources import normalize_selector
 
 
 _SEARCH_FTS_MIN_ROWS = 20_000
@@ -289,7 +290,9 @@ class _IndexSearch:
 
     def filter_rows(self, rows, query, agent=None):
         """Apply Index.matches semantics to an already overlaid ordered row set."""
-        query = query.lstrip("@")
+        query, source = normalize_selector(query)
+        if source and (source not in self.adapters or (agent and source != agent)):
+            return []
         if query in self.adapters:
             return [row for row in rows if row["agent"] == query]
         if ":" in query and query.split(":", 1)[0] in self.adapters:
@@ -302,7 +305,7 @@ class _IndexSearch:
                                                    row["agent"] + ":" + row["sessionId"])]
         if exact:
             return exact
-        alias = query.split(":", 1)[-1].casefold()
+        alias = (query.partition(":")[2] if source else query).casefold()
         return [row for row in rows if alias in row["title"].casefold()
                 or row["sessionId"].casefold().startswith(alias)
                 or alias in Path(row["cwd"]).name.casefold()]
@@ -312,7 +315,9 @@ class _IndexSearch:
             raise ValueError("session offset must be a nonnegative integer")
         if limit is not None and (type(limit) is not int or limit < 0):
             raise ValueError("session limit must be a nonnegative integer")
-        query = query.lstrip("@")
+        query, source = normalize_selector(query)
+        if source and (source not in self.adapters or (agent and source != agent)):
+            return ([], 0) if include_total else []
         if query in self.adapters:
             rows = self.sessions(query, limit=limit, offset=offset)
             if include_total:
@@ -363,7 +368,7 @@ class _IndexSearch:
             rows = [dict(row) for row in self.db.execute(sql, params).fetchall()]
             result = self._overlay_metadata(rows)
             return (result, exact_total) if include_total else result
-        alias = query.split(":", 1)[-1].casefold()
+        alias = (query.partition(":")[2] if source else query).casefold()
         if limit is not None or offset:
             page = self._query_page(enabled, alias, limit, offset, include_total)
             if page is not None:

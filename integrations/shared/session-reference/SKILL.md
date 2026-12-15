@@ -6,7 +6,10 @@ description: "用户发送 @claude、@codex、@grok、@opencode、@antigravity �
 # 跨 agent 会话引用
 
 发送 `@agent` 浏览、`@agent:关键词` 筛选，或发送 `@agent:关键词 | 后续任务`。
-例如 `@codex:登录 | 接着补测试`。已有原生菜单选中的精确资源时，沿用该选择。
+例如 `@codex:登录 | 接着补测试`。来源名不区分大小写，半角和全角冒号都可以：
+`@CoDeX：登录` 只列 Codex 的候选，`@CoDeX：` 等于浏览 Codex。只将来源名转成小写，
+不要改标题和精确引用。指定的来源不可用时说明原因，不要改查其他来源。
+已有原生菜单选中的精确资源时，沿用该选择。
 普通文件路径、邮件地址、代码里的 `@` 和仅讨论语法的消息都不触发会话引用。
 
 1. 识别来源 `claude`、`codex`、`grok`、`opencode`、`antigravity`、`dsh`。

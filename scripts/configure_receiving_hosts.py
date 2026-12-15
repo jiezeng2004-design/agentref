@@ -26,6 +26,7 @@ NAME = "agentref-session-reference"
 # skill rendered from one of these is ours and may be upgraded or rolled back;
 # any other difference is a user edit and is refused.
 PREVIOUS_SKILL_TEMPLATES = {
+    "075ea2aaaeae465402233c5d8c8b694b9b85e019408b3651d1d203b8787ea095",  # before fullwidth selector guidance
     "fa9365a864129ae7bc27b3d9a5e1eff5c165bb5e3899f2da49949fde6c7f92bc",  # alpha.2
     "2d3673faaeb900715fc1f87f30f1d569e2bc3e8231214c1d386e324dc5f4b892",  # --exact fallback
     "a5bc0e1d9d104aa827b8746ebf995ef94e7b72460e17d2b06cc41d942974da73",  # first clickable choices template

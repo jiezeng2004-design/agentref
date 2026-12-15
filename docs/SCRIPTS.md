@@ -10,6 +10,7 @@ prefix as proof that a script cannot access installed-host metadata.
 | Script | Inputs and effects |
 | --- | --- |
 | `scripts/demo.py` | Synthetic bidirectional context; temporary files only; no real host/model |
+| `scripts/check_compatibility.py` | Six generated sources plus DSH Zstandard; CLI and stdio MCP metadata, explicit selections, aliases, evidence equality and untouched source hashes; no host or model |
 | `scripts/check_scale.py` | Generated stores for all six sources; temporary DB/files; reports refresh/context peak memory; optional `--output` |
 | `scripts/check_index_query.py` | Temporary synthetic index; compares query semantics and timings; no source refresh |
 | `scripts/check_jsonl_streaming.py` | Temporary JSONL file; compares list-parser and streaming results plus Python peak memory |

@@ -57,6 +57,16 @@ An installed `agentref` command works from any directory. An ambiguous alias
 opens a numbered picker on a terminal; noninteractive callers receive an error.
 Aliases match title, workspace basename or session-ID prefix. MCP clients list
 sessions first and use the selected exact ref, without asking users for UUIDs.
+A source prefix can use mixed case and either colon: `@Claude：手稿` and
+`@claude:手稿` select the same source. `@Claude：` is a browse request even with
+one match. Use `sessions` then `context --exact REF` for mandatory selection:
+the legacy `pick_session` shortcut still resolves unique nonempty keywords.
+Native host mention triggers may have their own syntax.
+
+Run `python -X utf8 scripts/check_compatibility.py` for a no-account smoke test.
+It generates six sources (including both DSH layouts), checks CLI and MCP reads
+and verifies unchanged source hashes. It does not test a host UI or a model.
+
 For bounded list output, use `sessions --query TEXT --limit 50 --offset 0`; the
 default `sessions` command still returns the complete matching inventory. A
 bounded list without `--query` applies ordering and pagination in SQLite before

@@ -75,3 +75,18 @@ def resource_ref(uri):
     if "/" in ref or not ref:
         raise ValueError("invalid resource reference")
     return ref
+
+
+def candidate_labels(rows):
+    """Disambiguate equal visible labels without exposing raw IDs or paths."""
+    from collections import Counter
+
+    titles = [label(row) for row in rows]
+    counts = Counter(titles)
+    for row, title in zip(rows, titles):
+        if counts[title] > 1:
+            # The suffix stays stable if sorting changes. Keep the label short
+            # and derive it from the exact reference, never from the list rank.
+            suffix = sha256(row["ref"].encode("utf-8")).hexdigest()[:8]
+            title += " · " + agent_display_name(row) + " " + suffix
+        yield title

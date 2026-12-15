@@ -8,7 +8,7 @@ from .adapters import ClaudeAdapter, CodexAdapter
 from .adapters.registry import ADAPTERS
 from .index import Index, default_adapters
 from .handoff import build_context
-from .sources import supported_formats
+from .sources import normalize_selector, supported_formats
 
 
 def display(rows, stream=sys.stdout):
@@ -99,10 +99,14 @@ def main(argv=None):
         defaults = {name: adapter for name, adapter in defaults.items() if name == args.agent}
     index = None
     try:
-        if args.command in ("inspect", "context", "pick") and args.agent:
-            source = args.session.strip().lstrip("@").strip().split(":", 1)[0]
-            if source in ADAPTERS and source != args.agent:
+        if args.command in ("inspect", "context", "pick", "sessions"):
+            selector = args.query if args.command == "sessions" else args.session.strip().lstrip("@").strip()
+            query, source = normalize_selector(selector)
+            if args.command != "sessions" and source and args.agent and source != args.agent:
                 raise ValueError("Reference source conflicts with --agent; select a matching source.")
+            if source:
+                # A qualified request has no reason to scan other agents' histories.
+                defaults = {name: a for name, a in defaults.items() if name == source}
         index = Index(args.data_dir, list(defaults.values()))
         if args.command == "mcp":
             from .mcp import Server
@@ -141,8 +145,9 @@ def main(argv=None):
             else:
                 display(rows)
         else:
-            query = args.session.strip().lstrip("@").strip()
             if getattr(args, "exact", False):
+                # Exact mode accepts only a literal ref, not a normalized alias.
+                query = args.session.strip().lstrip("@").strip()
                 row = index.db.execute("SELECT * FROM sessions WHERE ref=?", (query,)).fetchone()
                 if row is None or row["agent"] not in defaults:
                     raise ValueError("Selected session is no longer available")

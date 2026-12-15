@@ -51,6 +51,11 @@ async function main() {
       assert.equal(await panel.isVisible(), false);
       assert.equal(await page.locator('#typeahead-menu').evaluate(e => e.style.visibility), '');
     }
+    await editor.fill('继续 @CoDeX：合成'); await editor.press('Tab');
+    await panel.locator('[role=option]').first().waitFor();
+    assert.equal(calls.filter(c => c === 'context').length, 0);
+    await editor.press('Escape');
+    assert.equal(await editor.textContent(), '继续 @CoDeX：合成');
     await editor.fill('中文😀 prefix @codex'); await editor.press('Tab');
     await panel.locator('[role=option]').first().waitFor();
     await editor.press('ArrowDown'); await editor.press('Enter');
