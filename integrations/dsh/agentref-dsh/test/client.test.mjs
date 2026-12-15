@@ -291,3 +291,16 @@ test('deleting a marker does not block a later selection or append stale context
   assert.equal(input.value, sent);
   assert.equal(state.flushing, false);
 });
+
+test('fullwidth selector preserves the draft and exact replacement range', async () => {
+  const { input, activeMention, replaceMention } = await searchHarness();
+  for (const name of ['claude', 'codex', 'grok', 'opencode', 'antigravity', 'dsh']) {
+    const token = '@' + name.toUpperCase() + '：课件';
+    input.value = '继续 ' + token + ' 收尾';
+    const selection = activeMention(input.value, token.length + 3);
+    assert.equal(selection.agent, name);
+    assert.equal(selection.query, '课件');
+    replaceMention(input, selection, '[selected]');
+    assert.equal(input.value, '继续 [selected] 收尾');
+  }
+});

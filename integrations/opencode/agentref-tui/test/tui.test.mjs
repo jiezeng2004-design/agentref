@@ -149,3 +149,11 @@ test('Chinese, emoji and newline prefixes use terminal cells for cursor and atta
   assert.equal(part.source.text.start, 8);
   assert.equal(part.source.text.end - part.source.text.start, 27);
 });
+
+test('Chinese colon and mixed case select only the named source', () => {
+  for (const agent of ['claude', 'codex', 'grok', 'opencode', 'antigravity', 'dsh']) {
+    const text = '继续 @' + agent.toUpperCase() + '：手稿';
+    assert.deepEqual(mentionAtEnd(text), { agent, query: '手稿', start: 3, end: text.length });
+  }
+  assert.equal(mentionAtEnd('mail@codex：手稿'), undefined);
+});

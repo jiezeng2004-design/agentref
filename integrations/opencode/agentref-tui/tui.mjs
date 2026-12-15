@@ -14,7 +14,7 @@ function promptWidth(value, measure) {
 }
 
 export function mentionAtEnd(input) {
-  const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?::([^\s@]*))?$/i.exec(input);
+  const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?:[:：]([^\s@]*))?$/i.exec(input);
   if (!match) return;
   return { agent: match[1].toLowerCase(), query: match[2] ?? '', start: input.lastIndexOf('@'), end: input.length };
 }

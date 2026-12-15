@@ -10,7 +10,7 @@
 优化和真实测试发现的 DSH v3 修复，以及对应测试、文档和版本记录；真实专用会话、
 日志与截图不进入源码或包。发布前要求该最终提交的七项 CI 和隔离 wheel 检查通过。
 最终发布事实以 [alpha.4 Release](https://github.com/jiezeng2004-design/agentref/releases/tag/v0.1.0-alpha.4)
-中的固定提交、CI 和附件摘要为准，流程见 [发布记录](../RELEASE_READINESS.md)。
+中的固定提交、CI 和附件摘要为准，流程见 [发布记录](RELEASE_READINESS.md)。
 
 本地发布门槛复跑（Python 3.14.6 / Node 24.18.1）：
 
@@ -64,7 +64,7 @@ Codex Desktop UI，因此实际 Desktop 两次 Tab 菜单仍需人工验收，ap
 
 ## 朝原始续做目标优化（2026-10-08）
 
-本轮原始目标以 `IMPLEMENTATION_PLAN.md` 和当前 README 为依据：准确引用另一 agent
+本轮原始目标以[实施计划](IMPLEMENTATION_PLAN.md)和当前 README 为依据：准确引用另一 agent
 的会话，识别完成、失败与待办，结合接收方当前工作区继续。此前性能优化记录作为
 历史依据，没有将其测试结果直接当作本轮验证。
 

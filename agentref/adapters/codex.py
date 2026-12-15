@@ -248,8 +248,13 @@ class CodexAdapter(BaseAdapter):
             elif t in ("function_call", "custom_tool_call"):
                 self.call(s, p.get("call_id"), p.get("name"), p.get("arguments", p.get("input", {})))
             elif t in ("function_call_output", "custom_tool_call_output"):
-                self.result(s, p.get("call_id"), p.get("output", ""))
-            elif t != "reasoning":
+                # Desktop app context (e.g. codex_apps_*) arrives as an output
+                # with no call_id and no matching call; it is not a tool result.
+                if p.get("call_id"):
+                    self.result(s, p["call_id"], p.get("output", ""))
+            elif t not in ("reasoning", "additional_tools", "compaction", "configuration_update"):
+                # Tools offered to the model, compaction and configuration
+                # updates are history metadata with no task evidence.
                 self.unknown(s, "response_item:" + str(t))
         elif kind == "event_msg":
             t = p.get("type")
@@ -262,7 +267,8 @@ class CodexAdapter(BaseAdapter):
             elif t in ("turn_aborted", "error", "stream_error"):
                 s.latestAgentState = "interrupted"
                 s.errors.append(str(p.get("message", p.get("reason", t))))
-            elif t not in ("token_count", "agent_message", "user_message", "agent_reasoning", "item_completed", "item_started"):
+            elif t not in ("token_count", "agent_message", "user_message", "agent_reasoning", "item_completed", "item_started",
+                           "thread_settings_applied"):
                 self.unknown(s, "event_msg:" + str(t))
         elif kind not in ("compacted", "world_state", "token_usage_record"):
             self.unknown(s, kind)

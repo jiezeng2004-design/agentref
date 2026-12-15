@@ -1,6 +1,6 @@
 # 发布验收记录 — 更新于 2026-10-09
 
-> 当前工作区与待验收项见 [当前验收表](docs/CURRENT_ACCEPTANCE.md)。
+> 当前工作区与待验收项见 [当前验收表](CURRENT_ACCEPTANCE.md)。
 > 本文按日期保留发布历史；旧版本的 CI 不能为新版本背书。
 
 ## v0.1.0-alpha.4 授权发布（2026-10-09）
@@ -41,12 +41,12 @@ prerelease。发布后的事实入口为
 本轮发布前结论：**本地自动化通过，完整发布验收尚未完成**。Python 3.11/3.14
 各运行 268 项（266 通过、2 跳过），Node 38 项通过；两个 Python 版本的隔离 wheel、
 六来源合成检查、性能等价检查及 DSH/Antigravity 隔离浏览器均通过。
-完整结果、环境问题及发布检查顺序已置于[当前验收表顶部](docs/CURRENT_ACCEPTANCE.md)。
+完整结果、环境问题及发布检查顺序已置于[当前验收表顶部](CURRENT_ACCEPTANCE.md)。
 本轮未产生保留的发布附件，不将临时 wheel smoke test 等同于附件已备齐。
 
 工作区候选版本已递增为 Python `0.1.0a3` 和 DSH 私有包 `0.1.0-alpha.3`；
 最新公开 prerelease 仍是 alpha.2。当前本机 Python 3.11/3.14 回归、Node
-集成回归、合成规模检查及源码树外 wheel 验收见[当前验收表](docs/CURRENT_ACCEPTANCE.md)。
+集成回归、合成规模检查及源码树外 wheel 验收见[当前验收表](CURRENT_ACCEPTANCE.md)。
 
 远端 `main` 仍为 `1018072c89ce7e44bb4cc42ed1fe09cd7d5b9c9c`，该提交的
 [GitHub Actions](https://github.com/jiezeng2004-design/agentref/actions/runs/34964169955)

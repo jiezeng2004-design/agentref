@@ -107,3 +107,30 @@ class McpSessionPageTests(unittest.TestCase):
         self.assertFalse(result["_meta"]["pagination"]["hasMore"])
         self.assertEqual(result["_meta"]["pagination"]["total"], 140)
         self.assertTrue(json.loads(result["content"][-1]["text"])["indexIncomplete"])
+
+    def test_source_scoped_refresh_preserves_other_sources_and_their_diagnostics(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        source = root / "claude"
+        source.mkdir()
+        (source / "sample.jsonl").write_text(
+            '{"type":"user","sessionId":"sample","message":{"content":"Scoped synthetic task"}}\n',
+            encoding="utf-8")
+        claude = ClaudeAdapter([source])
+        codex = CodexAdapter([])
+        index = Index(root / "index", [claude, codex])
+        self.addCleanup(index.close)
+        index.db.execute("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                         ("codex:0000000000000000", "codex", "other-id", "Other", "",
+                          "", "", "other-path", "", 1, 0, 0, "", 0))
+        index.db.commit()
+        with patch.object(codex, "discoverSessions", side_effect=OSError("unrelated source unavailable")) as discover:
+            server = Server(index)
+            result = server.dispatch("tools/call", {"name": "sessions", "arguments": {"agent": "claude"}})
+            rows = json.loads(result["content"][0]["text"])
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(len(result["content"]), 1)
+            self.assertIn("Scoped synthetic task", server.context(rows[0]["ref"]))
+            self.assertEqual(len(index.sessions("codex")), 1)
+            discover.assert_not_called()

@@ -10,7 +10,7 @@ the other evidence records. No remote release or CI state was rechecked by this 
 
 132 Python tests (one Windows symlink skip), 9 DSH tests, synthetic bidirectional
 integration and alpha wheel build passed. The supplied demo shows native entry
-lookup and session-list browsing. See [release readiness](../RELEASE_READINESS.md)
+lookup and session-list browsing. See [release readiness](RELEASE_READINESS.md)
 for the associated evidence and open gates.
 
 ## Follow-up local fixes — 2026-09-11
@@ -28,6 +28,6 @@ desktop client's mention extension; its app-server call/read chain passes.
 Claude Code's `@codex` -> diamond entry -> Tab opens chronological session
 abbreviations before sending; real terminal selection was verified. Codex Desktop
 click/chip rendering and full cross-agent model continuation remain separate
-acceptance gates; see [verification](../VERIFICATION.md). MCP forms stay opt-in.
+acceptance gates; see [verification](VERIFICATION.md). MCP forms stay opt-in.
 Maintainer-machine setup history: [本机使用记录](../LOCAL_SETUP.md).
 These historical records do not configure a fresh installation.

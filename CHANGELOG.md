@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- The shared session index uses SQLite WAL where available and waits up to
+  ten seconds for locks. Refresh scans session sources before acquiring its
+  write lock. Rollback journaling remains available when WAL cannot be enabled.
+- Index storage, ingestion, session queries, search and mention aliases now
+  have separate modules. The `agentref.index` interface is unchanged.
+- Historical plans, format findings, release readiness and detailed verification
+  are linked from the [documentation guide](docs/README.md).
+
+- Shared session selection accepts `@agent:keyword | task`, sizes the page
+  to the host's choice tool, and binds each choice to an exact reference.
+  Local CLI fallback has bounded metadata pages via `sessions --page-json`.
+  Source-filtered MCP lists and exact reads refresh only the requested source.
+- Codex reasoning configuration updates are recognized as metadata, so they
+  no longer make the index appear incomplete. Cached Codex warnings are
+  rechecked once.
+
 - Claude titles follow the latest `custom-title`, then the latest `ai-title`,
   then the first real user request. Whole host-injected blocks such as
   `<system-reminder>` no longer become the title, original goal or latest intent;
@@ -11,6 +27,25 @@
 - Index schema version 6 stores Claude title provenance separately from session
   rows, so changed Claude files keep appended-bytes refresh without losing title
   precedence. Older Claude cache rows are rebuilt once.
+- `agentref doctor --clients` lists the Codex CLI and Desktop-bundled Codex
+  executables with their versions, plus other agent CLI paths, without opening
+  the session index. `scripts/check_native_mentions.py --codex-bin PATH` runs
+  the app-server mention check against either executable.
+- `agentref context REF --exact` reads only that indexed ref and fails if it
+  has disappeared, instead of falling back to a fuzzy title match.
+- New OpenCode Desktop entry for the experimental GUI plugin API: a command
+  picks a source and a paged session list, then attaches the context as a
+  quote to the current draft.
+- DSH Web: supports DSH 0.2.2-rc.1 alongside 0.2.0-rc.2, and candidates whose
+  ref prefix does not match their source are no longer selectable.
+- Current Claude (`session-owner`, `permission-mode`, `data-flow-records`,
+  `derived-from`) and Codex (`thread_settings_applied`, `additional_tools`,
+  `compaction`, desktop-injected outputs without `call_id`) records no longer
+  mark the index incomplete. Index schema 7 rechecks affected cached rows once.
+- Receiving-host skill: the CLI fallback uses `context REF --exact`. The
+  installer no longer targets `~/.gemini/antigravity-cli/skills` (agy and
+  Antigravity Desktop read `~/.gemini/config/skills`) and can upgrade or roll
+  back a skill it installed from the previous template.
 
 ## 0.1.0-alpha.4 — 2026-10-09
 
@@ -256,7 +291,7 @@ acceptance is implied by this version entry.
 Local release checks: 167 Python tests (166 passed, one Windows symlink skip),
 16 DSH tests, 7 OpenCode TUI tests, synthetic bidirectional demo, seven scale
 scenarios across six sources, and a 12,000-row query-equivalence benchmark passed.
-Final package and remote CI evidence is recorded in RELEASE_READINESS.md.
+Final package and remote CI evidence is recorded in [release readiness](docs/RELEASE_READINESS.md).
 
 GitHub prerelease only; no PyPI/npm publication. DSH remains private. No host
 configuration, restart, real-session read, or live-model continuation is performed
@@ -279,4 +314,4 @@ lookup and session browsing. Full native selection-to-model continuation is not
 certified across all hosts. Host storage formats and mention interfaces may change.
 
 This is a GitHub prerelease. No PyPI or npm publication is included; the DSH package
-remains private and is distributed as source. See RELEASE_READINESS.md for limits.
+remains private and is distributed as source. See [release readiness](docs/RELEASE_READINESS.md) for limits.

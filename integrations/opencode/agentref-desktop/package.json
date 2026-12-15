@@ -1,0 +1,8 @@
+{
+  "name": "agentref-desktop",
+  "private": true,
+  "version": "0.1.0-alpha.4",
+  "exports": {
+    "./gui-experimental": "./gui-experimental.cjs"
+  }
+}

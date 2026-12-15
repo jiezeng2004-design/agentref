@@ -8,7 +8,8 @@ from urllib.parse import unquote, urlsplit
 from . import __version__
 from .handoff import build_context
 from .index import Index
-from .mentions import label, resource_uri, resource_ref
+from .mentions import candidate_labels, resource_uri, resource_ref
+from .sources import normalize_selector
 from .branding import agent_icons
 
 SESSION_TEMPLATE = "agentref://session/{session}"
@@ -68,8 +69,9 @@ class Server:
         self.source = self.sink = None
         self.refresh_warnings = []
 
-    def refresh(self):
-        stats = self.index.refresh()
+    def refresh(self, agent=None):
+        source = self.agent or agent
+        stats = self.index.refresh(source) if source is not None else self.index.refresh()
         self.refresh_warnings = list(dict.fromkeys(stats.get("errors", [])))
         return stats
 
@@ -81,11 +83,10 @@ class Server:
         if self.agent and agent and self.agent != agent:
             raise ValueError("agent not exposed by this server")
         exposed_agent = self.agent or agent
-        normalized = query.lstrip("@")
-        if include_total and exposed_agent:
-            qualified = normalized.split(":", 1)[0] if ":" in normalized else normalized
-            if qualified in self.index.adapters and qualified != exposed_agent:
-                return [], 0
+        query, qualified = normalize_selector(query)
+        if qualified and (qualified not in self.index.adapters or
+                          (exposed_agent and qualified != exposed_agent)):
+            return ([], 0) if include_total else []
         if query:
             matches = self.index.matches
             if getattr(matches, "__func__", None) is Index.matches or supports_index_paging(matches):
@@ -123,11 +124,23 @@ class Server:
         rows = [row for row in rows if not exposed_agent or row["agent"] == exposed_agent]
         return (rows, total) if include_total else rows
 
+    def _refresh_query(self, query, agent=None):
+        """Avoid touching other stores for qualified or conflicting selectors."""
+        query, source = normalize_selector(query)
+        if source and (source not in self.index.adapters or
+                       (agent and source != agent) or (self.agent and source != self.agent)):
+            self.refresh_warnings = []
+        elif source or agent:
+            self.refresh(source or agent)
+        else:
+            self.refresh()
+        return query
+
     def mention_items(self, args):
         query = args.get("query", "")
         if not isinstance(query, str) or not isinstance(args.get("path", []), list):
             raise ValueError("invalid mention query")
-        self.refresh()
+        query = self._refresh_query(query.strip())
         rows_method = self.rows
         if getattr(rows_method, "__func__", None) is Server.rows:
             rows, total = rows_method(query=query.strip(), limit=100, include_total=True)
@@ -135,14 +148,14 @@ class Server:
             rows = rows_method(query=query.strip())
             total = len(rows)
             rows = rows[:100]
-        return {"items": [{"type": "resource", "title": label(row),
+        return {"items": [{"type": "resource", "title": title,
                            "resourceUri": resource_uri(row),
-                           "icons": agent_icons(row["agent"])} for row in rows],
+                           "icons": agent_icons(row["agent"])}
+                          for row, title in zip(rows, candidate_labels(rows))],
                 "total": total, "hasMore": total > 100, **self.diagnostics()}
 
     def picker(self, args):
-        self.refresh()
-        query = args.get("query", "").strip()
+        query = self._refresh_query(args.get("query", "").strip(), args.get("agent"))
         rows = self.rows(args.get("agent"), query, limit=31)
         if not rows:
             if self.refresh_warnings:
@@ -217,7 +230,10 @@ class Server:
                 raise ValueError("invalid cursor")
             page = self.index.sessions(self.agent, limit=101, offset=start)
             rows = page[:100]
-            result = {"resources": [{"uri": resource_uri(r, start + i + 1), "name": r["agent"] + ": " + label(r, start + i + 1), "description": label(r, start + i + 1), "mimeType": "text/markdown"} for i, r in enumerate(rows)]}
+            result = {"resources": [{"uri": resource_uri(r, start + i + 1),
+                                     "name": r["agent"] + ": " + title,
+                                     "description": title, "mimeType": "text/markdown"}
+                                    for i, (r, title) in enumerate(zip(rows, candidate_labels(rows)))]}
             if len(page) > 100:
                 result["nextCursor"] = str(start + 100)
             result["_meta"] = self.diagnostics()
@@ -235,7 +251,7 @@ class Server:
             query = p["argument"].get("value", "")
             if not isinstance(query, str):
                 raise ValueError("invalid completion query")
-            self.refresh()
+            query = self._refresh_query(query)
             self.index.ensure_mention_alias_inventory(self.agent)
             rows, total = self.rows(query=query, limit=100, include_total=True)
             if not self.index.mention_alias_inventory_is_current(self.agent):
@@ -295,9 +311,9 @@ class Server:
                 elif p.get("name") == "sessions":
                     if args.get("agent") is not None and args["agent"] not in self.index.adapters:
                         raise ValueError("unknown agent")
-                    self.refresh()
+                    query = self._refresh_query(args.get("query", ""), args.get("agent"))
                     limit, offset = args.get("limit", 50), args.get("offset", 0)
-                    rows, total = self.rows(args.get("agent"), args.get("query", ""),
+                    rows, total = self.rows(args.get("agent"), query,
                                             limit=limit, offset=offset, include_total=True)
                     pagination = {"total": total, "limit": limit, "offset": offset,
                                   "hasMore": offset + len(rows) < total}
@@ -350,7 +366,7 @@ class Server:
 
     def context(self, ref, workspace=None):
         source = self._reference_source(ref)
-        self.refresh()
+        self.refresh(source)
         return self._context_after_refresh(ref, source, workspace)
 
     def serve(self, source=None, sink=None):

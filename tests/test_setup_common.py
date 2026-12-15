@@ -76,10 +76,20 @@ class SetupCommonTests(unittest.TestCase):
         allowed = self.root / "workspace"
         plans = build_plan(home, REPO, command=executable, workspace_root=allowed)
         self.assertFalse(home.exists())
-        self.assertEqual(len(plans), 10)
+        self.assertEqual(len(plans), 9)
         config = next(after for path, _, after, _ in plans if path.name == "opencode.jsonc")
         command = json.loads(config)["mcp"]["agentref"]["command"]
         self.assertEqual(command, [str(executable), "mcp", "--allow-workspace-root", str(allowed)])
+
+    def test_skills_only_plan_does_not_read_host_mcp_configuration(self):
+        executable = self.root / "agentref.exe"
+        executable.write_bytes(b"fixture")
+        home = self.root / "home"
+        with patch("scripts.configure_receiving_hosts.read_current", return_value=b"") as read:
+            plans = build_plan(home, REPO, command=executable, skills_only=True)
+        self.assertEqual(len(plans), 6)
+        self.assertEqual([call.args[0] for call in read.call_args_list], [path for path, _, _, _ in plans])
+        self.assertTrue(all(path.name == "SKILL.md" and kind == "skill" for path, _, _, kind in plans))
 
     def test_tui_real_script_preview_apply_and_rollback_with_fixture_config(self):
         self.path = self.root / "tui.json"

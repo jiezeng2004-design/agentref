@@ -8,29 +8,30 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from contextlib import nullcontext
+import sys
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--codex-bin", type=Path, help="Exact CLI or Desktop-bundled Codex executable")
     parser.add_argument("--agent", choices=["claude", "grok", "opencode", "antigravity", "dsh"], default="claude")
     parser.add_argument("--source-error", action="store_true", help="Add one corrupt synthetic source and verify diagnostics survive the host")
     options = parser.parse_args()
     agent = options.agent
     repo = Path(__file__).resolve().parents[1]
-    artifacts = repo / "demo-artifacts"
-    artifacts.mkdir(exist_ok=True)
-    with nullcontext(tempfile.mkdtemp(prefix="native-mentions-", dir=artifacts)) as tmp:
+    binary = str(options.codex_bin.resolve(strict=True)) if options.codex_bin else shutil.which("codex")
+    if not binary:
+        parser.error("codex was not found; supply --codex-bin")
+    with tempfile.TemporaryDirectory(prefix="native-mentions-") as tmp:
         root = Path(tmp)
         home = root / "home"
         home.mkdir()
-        exe = repo / ".venv/Scripts/agentref.exe"
+        exe = Path(sys.executable)
         source = root / "source"
         source.mkdir()
         if agent == "claude":
             shutil.copyfile(repo / "tests/fixtures/claude-normal.jsonl", source / "claude-normal.jsonl")
         else:
-            import sys
             sys.path.insert(0, str(repo / "tests"))
             from extra_fixtures import BUILDERS
             if agent == "dsh":
@@ -49,12 +50,13 @@ def main():
                 (source / "broken.db").write_bytes(b'corrupt synthetic database')
             else:
                 raise ValueError("use claude, grok or antigravity for an isolated extra corrupt source")
-        args = ["--data-dir", str(root / "index"), "--" + agent + "-root", str(source), "mcp", "--agent", agent]
+        args = ["-m", "agentref", "--data-dir", str(root / "index"), "--" + agent + "-root", str(source), "mcp", "--agent", agent]
         config = "[features]\nplugins = false\n[mcp_servers." + agent + "]\ncommand = " + json.dumps(str(exe)) + "\nargs = " + json.dumps(args) + "\n"
+        config += "cwd = " + json.dumps(str(repo)) + "\n"
         (home / "config.toml").write_text(config, encoding="utf-8")
-        env = dict(os.environ, CODEX_HOME=str(home))
+        env = dict(os.environ, CODEX_HOME=str(home), PYTHONPATH=str(repo))
         with (root / "stderr.log").open("w", encoding="utf-8") as errors:
-            process = subprocess.Popen([shutil.which("codex"), "app-server"], env=env, cwd=root,
+            process = subprocess.Popen([binary, "app-server"], env=env, cwd=root,
                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                                        text=True, encoding="utf-8")
             inbox = queue.Queue()
@@ -89,9 +91,12 @@ def main():
                 thread = rpc("thread/start", {"ephemeral": True, "cwd": str(root),
                                               "permissions": ":read-only", "threadSource": "mcp_extension_host"})
                 tid = thread["thread"]["id"]
-                inventory = rpc("mcpServerStatus/list", {"threadId": tid})
+                inventory = rpc("mcpServerStatus/list", {"threadId": tid, "serverName": agent})
                 server = next(s for s in inventory["data"] if s["name"] == agent)
-                tool = next(t for t in server["tools"].values() if t["name"] == "search_mentions")
+                tools = server.get("tools", {})
+                tool = next((t for t in tools.values() if t["name"] == "search_mentions"), None)
+                if tool is None:
+                    raise RuntimeError(f"Missing fixture search_mentions: {server.get('runtimeStatus')}; {server.get('toolsError')}")
                 assert tool["_meta"]["openai/extensions"]["mentions/search"] == {}
                 result = rpc("mcpServer/tool/call", {"threadId": tid, "server": agent,
                              "tool": "search_mentions", "arguments": {"query": "", "path": []}})
@@ -107,7 +112,7 @@ def main():
                 assert "Original Goal" in selected["contents"][0]["text"]
                 if options.source_error:
                     assert "index refresh incomplete" in selected["contents"][0]["text"]
-                print(json.dumps({"agent": agent, "installedHost": "codex app-server", "nativeMetadataPreserved": True,
+                print(json.dumps({"agent": agent, "installedHost": binary, "nativeMetadataPreserved": True,
                                   "candidateCount": len(items), "selectedResourceRead": True,
                                   "privateHistoryUsed": False, "modelCalled": False,
                                   "sourceErrorDiagnosticsVerified": options.source_error}))

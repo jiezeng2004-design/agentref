@@ -20,7 +20,7 @@ function agentLabel(agent) {
 
 function activeMention(value, caret) {
   const before = value.slice(0, caret);
-  const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?::([^\s]*))?$/i.exec(before);
+  const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?:[:：]([^\s]*))?$/i.exec(before);
   if (!match) return null;
   return { agent: match[1].toLowerCase(), query: match[2] || '', start: match.index + match[0].indexOf('@'), end: caret };
 }
@@ -284,7 +284,7 @@ function createNativeSource() {
   return {
     trigger: '@', name: 'agentref', order: -10, showGroupTitle: false,
     async candidates(_session, { query, signal }) {
-      const match = /^(claude|codex|grok|opencode|antigravity|dsh)(?::(.*))?$/i.exec(query);
+      const match = /^(claude|codex|grok|opencode|antigravity|dsh)(?:[:：](.*))?$/i.exec(query);
       if (!match) return AGENTS.filter(agent => agent.startsWith(query.toLowerCase())).map(agent => ({
         name: agent, label: `${agentLabel(agent)} · AgentRef`, icon: 'session',
         section: 'AgentRef · 本地会话', value: JSON.stringify({ kind: 'agent', agent }), drill: true
@@ -293,7 +293,7 @@ function createNativeSource() {
       const { rows, incomplete } = await fetchSessions(agent, match[2] || '', signal);
       if (signal.aborted) return [];
       const section = incomplete ? 'AgentRef · 索引可能不完整，候选可能缺失或过期' : 'AgentRef · 本地会话';
-      const candidates = rows.filter(row => row.agent === agent && valid(row.ref)).map(row => ({
+      const candidates = rows.filter(row => row.agent === agent && valid(row.ref) && row.ref.startsWith(agent + ':')).map(row => ({
         name: row.ref, label: row.title, icon: 'session', description: `${row.cwd || '未知工作区'} · ${row.updatedAt || '未知时间'}`,
         section, value: JSON.stringify({ kind: 'session', ref: row.ref, title: row.title })
       }));

@@ -22,6 +22,15 @@ except ModuleNotFoundError as exc:
 
 REPO = Path(__file__).resolve().parents[1]
 NAME = "agentref-session-reference"
+# SHA-256 of earlier installer skill templates (placeholder form). An installed
+# skill rendered from one of these is ours and may be upgraded or rolled back;
+# any other difference is a user edit and is refused.
+PREVIOUS_SKILL_TEMPLATES = {
+    "075ea2aaaeae465402233c5d8c8b694b9b85e019408b3651d1d203b8787ea095",  # before fullwidth selector guidance
+    "fa9365a864129ae7bc27b3d9a5e1eff5c165bb5e3899f2da49949fde6c7f92bc",  # alpha.2
+    "2d3673faaeb900715fc1f87f30f1d569e2bc3e8231214c1d386e324dc5f4b892",  # --exact fallback
+    "a5bc0e1d9d104aa827b8746ebf995ef94e7b72460e17d2b06cc41d942974da73",  # first clickable choices template
+}
 BEGIN = "# BEGIN AgentRef receiving host v1"
 END = "# END AgentRef receiving host v1"
 
@@ -130,7 +139,16 @@ def toml_entry(raw, expected, rollback=False):
     return result.encode("utf-8")
 
 
-def build_plan(home, repo, rollback=False, *, command=None, workspace_root=None):
+def previous_skill(raw, quoted_exe):
+    try:
+        template = raw.decode("utf-8").replace(quoted_exe, "__AGENTREF_EXE__")
+    except UnicodeDecodeError:
+        return False
+    return any(digest(version.encode("utf-8")) in PREVIOUS_SKILL_TEMPLATES
+               for version in (template, template.replace("\r\n", "\n")))
+
+
+def build_plan(home, repo, rollback=False, *, command=None, workspace_root=None, skills_only=False):
     exe = Path(command) if command is not None else local_executable(repo)
     exe = exe.expanduser().absolute()
     if not exe.is_file():
@@ -139,25 +157,26 @@ def build_plan(home, repo, rollback=False, *, command=None, workspace_root=None)
     expected = {"command": str(exe), "args": ["mcp", "--allow-workspace-root", str(allow_root)]}
     skill = (repo / "integrations/shared/session-reference/SKILL.md").read_text(encoding="utf-8")
     # Single-quoted PowerShell paths escape apostrophes by doubling them.
-    skill = skill.replace("__AGENTREF_EXE__", str(exe).replace("'", "''")).encode("utf-8")
+    quoted_exe = str(exe).replace("'", "''")
+    skill = skill.replace("__AGENTREF_EXE__", quoted_exe).encode("utf-8")
     configs = [
         (home / ".grok/config.toml", "toml", expected),
         (home / ".config/opencode/opencode.jsonc", "mcp",
          {"type": "local", "command": [expected["command"], *expected["args"]], "enabled": True}),
         (home / ".gemini/config/mcp_config.json", "mcpServers", expected),
     ]
+    # Antigravity Desktop and the agy CLI share ~/.gemini/config/skills.
     skill_roots = [".grok/skills", ".claude/skills", ".codex/skills",
-                   ".config/opencode/skills", ".gemini/config/skills",
-                   ".gemini/antigravity-cli/skills", ".dsh/skills"]
+                   ".config/opencode/skills", ".gemini/config/skills", ".dsh/skills"]
     plans = []
-    for path, kind, entry in configs:
+    for path, kind, entry in (() if skills_only else configs):
         before = read_current(path)
         after = toml_entry(before, entry, rollback) if kind == "toml" else json_entry(before, kind, entry, rollback)
         plans.append((path, before, after, "mcp"))
     for relative in skill_roots:
         path = home / relative / NAME / "SKILL.md"
         before = read_current(path)
-        if before and before != skill:
+        if before and before != skill and not previous_skill(before, quoted_exe):
             raise ValueError("Existing skill differs; refusing overwrite: " + str(path))
         plans.append((path, before, b"" if rollback else skill, "skill"))
     for path, _, _, _ in plans:
@@ -175,8 +194,10 @@ def main():
     parser.add_argument("--rollback", action="store_true")
     parser.add_argument("--command", type=Path, help="Explicit AgentRef executable path")
     parser.add_argument("--workspace-root", type=Path, help="Explicit allowed workspace root")
+    parser.add_argument("--skills-only", action="store_true", help="Update just the shared skill files")
     args = parser.parse_args()
-    plans = build_plan(Path.home(), REPO, args.rollback, command=args.command, workspace_root=args.workspace_root)
+    plans = build_plan(Path.home(), REPO, args.rollback, command=args.command, workspace_root=args.workspace_root,
+                       skills_only=args.skills_only)
     report = {"applied": args.apply, "rollback": args.rollback, "interaction": "post-send numbered selection",
               "changes": [{"path": str(p), "kind": k, "changed": b != a,
                            "beforeSha256": digest(b), "afterSha256": digest(a)} for p, b, a, k in plans]}

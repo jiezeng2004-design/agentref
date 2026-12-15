@@ -37,6 +37,35 @@ class ReceivingHostConfigTests(unittest.TestCase):
         self.assertNotIn(b'AgentRef receiving host', restored)
         self.assertEqual(tomllib.loads(restored.decode()), {'model': {'custom': {'enabled': True}}})
 
+    def test_previous_installer_skill_upgrades_but_user_edits_are_refused(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+        from scripts.configure_receiving_hosts import NAME, REPO, build_plan
+        try:
+            old = subprocess.run(["git", "show", "1018072:integrations/shared/session-reference/SKILL.md"],
+                                 cwd=REPO, capture_output=True, check=True).stdout.decode("utf-8")
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("git history unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            home = Path(td) / "home"
+            exe = Path(td) / "Agent's tools" / "agentref.exe"
+            exe.parent.mkdir(parents=True)
+            exe.write_bytes(b"")
+            installed = old.replace("__AGENTREF_EXE__", str(exe).replace("'", "''")).encode("utf-8")
+            target = home / ".gemini/config/skills" / NAME / "SKILL.md"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(installed)
+            plans = {path: (before, after) for path, before, after, _ in build_plan(home, REPO, command=exe)}
+            self.assertEqual(plans[target][0], installed)
+            self.assertIn(b"--exact", plans[target][1])
+            self.assertFalse(any("antigravity-cli" in str(path) for path in plans))
+            rollback = {path: after for path, _, after, _ in build_plan(home, REPO, True, command=exe)}
+            self.assertEqual(rollback[target], b"")
+            target.write_bytes(installed + b"\nuser note\n")
+            with self.assertRaises(ValueError):
+                build_plan(home, REPO, command=exe)
+
     def test_jsonc_refused_without_reformatting_comments(self):
         with self.assertRaises(ValueError):
             json_entry(b'{/*preserve*/"mcp":{}}', "mcp", self.entry)

@@ -76,9 +76,9 @@ need updating before accepting the additional MCP arguments.
   configuration writes, and real-model execution.
 - [Dated verification notes](VERIFICATION_HISTORY.md): former README snapshots,
   preserved as historical observations rather than current acceptance.
-- [Detailed verification history](../VERIFICATION.md): dated protocol, UI and
+- [Detailed verification history](VERIFICATION.md): dated protocol, UI and
   continuation evidence, including partial and failed checks.
-- [Release readiness](../RELEASE_READINESS.md): dated release-local evidence and
+- [Release readiness](RELEASE_READINESS.md): dated release-local evidence and
   remaining release/host gates; not a live remote CI or registry status page.
 - [OpenCode TUI verification](../integrations/opencode/agentref-tui/VERIFICATION.md):
   integration-specific evidence and limitations.
@@ -86,8 +86,8 @@ need updating before accepting the additional MCP arguments.
 ## Architecture and maintenance
 
 - [Architecture](../ARCHITECTURE.md): adapter, index, evidence and context boundaries.
-- [Format findings](../SESSION_FORMAT_FINDINGS.md): source-format observations.
-- [Implementation plan](../IMPLEMENTATION_PLAN.md): design/planning history, not a test result.
+- [Format findings](SESSION_FORMAT_FINDINGS.md): source-format observations.
+- [Implementation plan](IMPLEMENTATION_PLAN.md): design and planning history.
 - [Maintainer setup history](../LOCAL_SETUP.md): machine-specific configuration notes,
   not proof that another machine is configured.
 - [Main README](../README.md): local startup, privacy and explicit title extraction.

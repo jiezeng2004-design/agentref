@@ -22,8 +22,6 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-runtime",
-        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-input-trigger"
       ]
     }
@@ -34,7 +32,7 @@
     "check": "node --check src/index.js && node --check src/client/index.js && pnpm run build && pnpm test"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.4",
-    "@deepseek-ai/dsh-client-ui-input-trigger": "0.2.0-rc.2"
+    "@deepseek-ai/cordis": "~4.0.4 || ~4.1.0",
+    "@deepseek-ai/dsh-client-ui-input-trigger": "0.2.0-rc.2 || 0.2.2-rc.1"
   }
 }

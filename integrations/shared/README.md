@@ -1,9 +1,21 @@
 # Sending @agent and choosing a session
 
-This receiving-host integration handles a submitted `@claude`, `@codex`, `@grok`,
-`@opencode`, `@antigravity`, or `@dsh` message. The receiving agent lists numbered
-local sessions, waits for the user to choose, and then reads the exact selected
-reference. Existing native menus remain available where previously configured.
+Use the same sequence in the receiving agent: name the source, select a session,
+then continue in the current project. Supported sources are `claude`, `codex`,
+`grok`, `opencode`, `antigravity`, and `dsh`.
+
+| Operation | Example |
+| --- | --- |
+| Browse recent sessions | `@codex` |
+| Search by title, project, or ID | `@codex:登录` |
+| Include what to do after selection | `@codex:登录 \| 接着补测试` |
+| Pick from a numbered list and give the task | `2 \| 接着补测试` |
+| Page, refine, or cancel | `更多`, `筛选 登录`, `取消` |
+
+Send the message to open the in-chat picker. Claude and Codex can use clickable
+choices when their question tool is available. The receiving agent otherwise
+offers a numbered page. Native menus already configured in the composer remain
+available for choosing before sending.
 
 For sending-time UI, use the native [OpenCode TUI](../opencode/agentref-tui/README.md)
 or [DSH Web](../dsh/agentref-dsh/README.md) integration instead. Their first Tab
@@ -12,9 +24,11 @@ chosen reference to the draft. This skill does not add a Tab menu to Grok or
 Antigravity.
 This integration does not add an autocomplete popup to Grok's file picker.
 
-The skill uses an available AgentRef MCP `sessions` / `context` tool, or the
-installed local CLI. Source-only requests never authorize a context read, even
-when there is only one result. A number stays bound to the displayed exact ref.
+The skill uses AgentRef MCP `sessions` / `context` or the local CLI. The CLI
+fallback uses bounded `sessions --page-json` with `--query` and `--offset`.
+Each page contains candidate metadata, an incomplete-index flag, and a next
+offset when another page exists. Selection binds to the exact ref on the
+displayed page, including when there's just one candidate.
 
 ## Explicit Windows installation
 
@@ -28,8 +42,10 @@ From the AgentRef checkout with its installed `.venv`:
 The preview lists every path and before/after hash. Installation adds one
 `agentref` MCP entry to Grok, OpenCode, and the shared Antigravity configuration,
 and a dedicated `agentref-session-reference` skill for Grok, Claude, Codex,
-OpenCode, Antigravity (shared and CLI skill roots), and DSH. CLI fallback covers
-sources absent from a host's existing per-agent MCP entries.
+OpenCode, Antigravity (shared skill root), and DSH. To refresh only these
+skills, add `--skills-only` to the preview and apply commands. That mode does
+not open the host MCP configurations. CLI fallback covers any source missing
+from the host's MCP registrations.
 
 Other server entries and provider settings are preserved. Conflicting AgentRef
 entries or skills are refused. The installer currently accepts plain JSON in

@@ -148,7 +148,7 @@ class CodexPatchEventTests(unittest.TestCase):
             self.assertEqual(index.refresh()["changed"], 1)
             self.assertFalse(index.refresh()["errors"])
             self.assertEqual(index.refresh()["changed"], 0)
-            self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 6)
+            self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 8)
             self.assertEqual(self.path.read_bytes(), before)
         finally:
             index.close()
@@ -179,6 +179,36 @@ class CodexPatchEventTests(unittest.TestCase):
                    {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "patch-one", "output": "Success"}}]
         session = self.write(*records, event())
         self.assertEqual(len(session.fileOperations), 2)
+
+    def test_current_desktop_sideband_records_have_no_parse_warnings(self):
+        session = self.write(
+            {"type": "event_msg", "payload": {"type": "thread_settings_applied", "thread_id": "t",
+                                              "thread_settings": {"cwd": str(self.workspace)}}},
+            {"type": "response_item", "payload": {"type": "additional_tools", "role": "developer", "tools": []}},
+            {"type": "response_item", "payload": {"type": "compaction", "encrypted_content": "opaque"}},
+            {"type": "response_item", "payload": {"type": "configuration_update", "reasoning": {"effort": "high"}}},
+            {"type": "response_item", "payload": {"type": "function_call_output", "name": "codex_apps_open_page",
+                                                  "namespace": "agent", "output": "{\"page_id\":null}"}})
+        self.assertEqual(session.parseWarnings, [])
+        self.assertEqual(session.unknownTypes, [])
+        self.assertEqual(session.toolCalls, [])
+        index = Index(self.root / "index", [self.adapter])
+        try:
+            self.assertFalse(index.refresh()["errors"])
+            self.assertFalse(index.refresh()["errors"])
+            # An index built by an older parser cached these records as warnings.
+            with index.db:
+                index.db.execute("UPDATE sessions SET warnings=2")
+                index.db.execute("PRAGMA user_version=7")
+        finally:
+            index.close()
+        index = Index(self.root / "index", [self.adapter])
+        try:
+            self.assertFalse(index.refresh()["errors"])
+            self.assertEqual(index.db.execute("SELECT warnings FROM sessions").fetchone()[0], 0)
+            self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 8)
+        finally:
+            index.close()
 
     def test_unknown_event_still_reaches_warm_metadata_diagnostics(self):
         self.write(event({"example.py": {"type": "update", "future": True}}))

@@ -46,7 +46,7 @@ export function sanitizeRows(value, agent, query = '') {
   if (!Array.isArray(value)) throw new Error('AgentRef returned an invalid session list');
   const needle = query.trim().toLocaleLowerCase();
   return value.filter((row) => {
-    if (!row || typeof row !== 'object' || row.agent !== agent || !validRef(row.ref)) return false;
+    if (!row || typeof row !== 'object' || row.agent !== agent || !validRef(row.ref) || !row.ref.startsWith(agent + ':')) return false;
     return !needle || [row.title, row.cwd, row.ref].some((part) => String(part ?? '').toLocaleLowerCase().includes(needle));
   }).slice(0, 50).map((row) => ({
     ref: row.ref,

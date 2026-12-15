@@ -43,7 +43,7 @@
     const caret = selection.getRangeAt(0);
     if (!editor.contains(caret.endContainer)) return;
     const prefix = caret.cloneRange(); prefix.selectNodeContents(editor); prefix.setEnd(caret.endContainer, caret.endOffset);
-    const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?::([^\s@]{0,120}))?$/i.exec(prefix.toString());
+    const match = /(?:^|\s)@(claude|codex|grok|opencode|antigravity|dsh)(?:[:：]([^\s@]{0,120}))?$/i.exec(prefix.toString());
     if (!match) return;
     const length = match[0].length - (match[0].startsWith('@') ? 0 : 1);
     const range = caret.cloneRange();
@@ -54,7 +54,7 @@
       if (start >= offset && start < offset + node.length) { range.setStart(node, start - offset); break; }
       offset += node.length;
     }
-    if (range.toString() !== '@' + match[1] + (match[2] === undefined ? '' : ':' + match[2])) return;
+    if (range.toString() !== match[0].slice(-length)) return;
     return { editor, agent: match[1].toLowerCase(), query: match[2] || '', range,
       html: editor.innerHTML, anchor: caret.endContainer, offset: caret.endOffset };
   }
