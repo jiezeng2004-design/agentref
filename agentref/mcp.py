@@ -68,8 +68,9 @@ class Server:
         self.source = self.sink = None
         self.refresh_warnings = []
 
-    def refresh(self):
-        stats = self.index.refresh()
+    def refresh(self, agent=None):
+        source = self.agent or agent
+        stats = self.index.refresh(source) if source is not None else self.index.refresh()
         self.refresh_warnings = list(dict.fromkeys(stats.get("errors", [])))
         return stats
 
@@ -295,7 +296,7 @@ class Server:
                 elif p.get("name") == "sessions":
                     if args.get("agent") is not None and args["agent"] not in self.index.adapters:
                         raise ValueError("unknown agent")
-                    self.refresh()
+                    self.refresh(args.get("agent"))
                     limit, offset = args.get("limit", 50), args.get("offset", 0)
                     rows, total = self.rows(args.get("agent"), args.get("query", ""),
                                             limit=limit, offset=offset, include_total=True)
@@ -350,7 +351,7 @@ class Server:
 
     def context(self, ref, workspace=None):
         source = self._reference_source(ref)
-        self.refresh()
+        self.refresh(source)
         return self._context_after_refresh(ref, source, workspace)
 
     def serve(self, source=None, sink=None):

@@ -3,7 +3,7 @@
 `dsh-agentref` adds local, read-only AgentRef session mentions to the DSH Web
 composer.
 
-The alpha.4 integration targets **DSH 0.2.0-rc.2** and registers an
+The integration targets **DSH 0.2.0-rc.2 and 0.2.2-rc.1** and registers an
 official `inputTriggers` source for its rich composer. Candidate browsing and
 chip insertion read metadata only; the host invokes the reference codec at
 submission to revalidate and read exactly the selected session. It is included

@@ -82,5 +82,5 @@ class ClaudeAdapter(BaseAdapter):
             if r.get("subtype") in ("api_error", "error", "interrupt"):
                 s.latestAgentState = "interrupted"
                 s.errors.append(str(r.get("content", r.get("subtype"))))
-        elif kind not in ("summary", "mode", "file-history-snapshot", "file-history-delta", "last-prompt", "cost-state", "attachment", "atis-latch", "queue-operation", "progress", "agent-name", "api-request", "api-request-shape", "api-request-blob", "tools-used", "pr-link", "relocated", "bridge-session"):
+        elif kind not in ("summary", "mode", "file-history-snapshot", "file-history-delta", "last-prompt", "cost-state", "attachment", "atis-latch", "queue-operation", "progress", "agent-name", "api-request", "api-request-shape", "api-request-blob", "tools-used", "pr-link", "relocated", "bridge-session", "session-owner", "permission-mode", "data-flow-records", "derived-from"):
             self.unknown(s, kind)

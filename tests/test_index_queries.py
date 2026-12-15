@@ -133,7 +133,7 @@ class IndexQueryTests(unittest.TestCase):
                 self.assertEqual(beyond_total, total)
                 empty, empty_total = index.matches("missing", "claude", limit=5, include_total=True)
                 self.assertEqual((empty, empty_total), ([], 0))
-                with patch("agentref.index._path_name",
+                with patch("agentref._index_search._path_name",
                            side_effect=AssertionError("ID prefix match should skip cwd parsing")):
                     prefix, prefix_total = index.matches("session", "claude", limit=5,
                                                          include_total=True)
@@ -197,7 +197,7 @@ class IndexQueryTests(unittest.TestCase):
                 index.close()
 
     def test_process_local_trigram_candidates_track_rows_and_preserve_title_overlays(self):
-        with tempfile.TemporaryDirectory() as td, patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0):
+        with tempfile.TemporaryDirectory() as td, patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0):
             names = ("claude", "codex", "grok")
             index = Index(Path(td), [ADAPTERS[name]([]) for name in names])
             try:
@@ -306,8 +306,8 @@ class IndexQueryTests(unittest.TestCase):
 
     def test_repeated_sparse_query_can_build_fts_before_one_off_sparse_queries(self):
         with (tempfile.TemporaryDirectory() as td,
-              patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0),
-              patch("agentref.index._SEARCH_FTS_QUERY_THRESHOLD", 100)):
+              patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0),
+              patch("agentref._index_search._SEARCH_FTS_QUERY_THRESHOLD", 100)):
             index = Index(Path(td) / "repeated", [ADAPTERS["claude"]([])])
             try:
                 index.db.executemany("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
@@ -352,7 +352,7 @@ class IndexQueryTests(unittest.TestCase):
                 one_off.close()
 
     def test_dense_query_candidate_probe_is_cached_for_the_process(self):
-        with tempfile.TemporaryDirectory() as td, patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0):
+        with tempfile.TemporaryDirectory() as td, patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0):
             index = Index(Path(td), [ADAPTERS["claude"]([])])
             try:
                 index.db.executemany("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
@@ -378,7 +378,7 @@ class IndexQueryTests(unittest.TestCase):
                 index.close()
 
     def test_bulk_session_writes_invalidate_process_local_trigram_index(self):
-        with tempfile.TemporaryDirectory() as td, patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0):
+        with tempfile.TemporaryDirectory() as td, patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0):
             index = Index(Path(td), [ADAPTERS["claude"]([])])
             try:
                 index.db.executemany("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
@@ -409,7 +409,7 @@ class IndexQueryTests(unittest.TestCase):
 
     def test_trigram_nul_documents_preserve_exact_search_semantics(self):
         self.assertEqual(_search_casefold("before\x00NEEDLE"), "before needle")
-        with tempfile.TemporaryDirectory() as td, patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0):
+        with tempfile.TemporaryDirectory() as td, patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0):
             index = Index(Path(td), [ADAPTERS["claude"]([])])
             try:
                 index.db.execute("INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -431,7 +431,7 @@ class IndexQueryTests(unittest.TestCase):
                 index.close()
 
     def test_activity_only_refresh_keeps_trigram_document_current(self):
-        with tempfile.TemporaryDirectory() as td, patch("agentref.index._SEARCH_FTS_MIN_ROWS", 0):
+        with tempfile.TemporaryDirectory() as td, patch("agentref._index_search._SEARCH_FTS_MIN_ROWS", 0):
             root = Path(td)
             source = root / "sessions"
             source.mkdir()
@@ -571,7 +571,7 @@ class IndexQueryTests(unittest.TestCase):
                     ("claude", "codex", "synthetic"),
                 ).fetchall()
                 self.assertIn("sessions_sessionid", " ".join(row[3] for row in id_plan))
-                self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 6)
+                self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 8)
                 index.db.execute("DROP INDEX sessions_sessionid")
                 index.db.commit()
             finally:

@@ -70,7 +70,7 @@ test('incomplete empty inventories show an unselectable warning', async () => {
 
 test('foreign and malformed candidate refs cannot become native chips', async () => {
   const h = await harness(() => reply({ ok: true, sessions: [row,
-    { ...row, agent: 'codex', ref: 'codex:22222222' }, { ...row, ref: 'dsh:../secret' }] }));
+    { ...row, agent: 'codex', ref: 'codex:22222222' }, { ...row, ref: 'codex:22222222' }, { ...row, ref: 'dsh:../secret' }] }));
   const rows = await h.source.candidates({}, request('dsh'));
   assert.equal(rows.length, 1);
   assert.equal(h.source.onPick({ candidate: { value: JSON.stringify({ kind: 'session', ref: 'dsh:../secret', title: 'invalid' }) } }), undefined);

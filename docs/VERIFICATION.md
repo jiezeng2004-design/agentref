@@ -1,6 +1,6 @@
 # Verification — 2026-09-05
 
-> Current evidence and open gates: [acceptance matrix](docs/CURRENT_ACCEPTANCE.md).
+> Current evidence and open gates: [acceptance matrix](CURRENT_ACCEPTANCE.md).
 > Published alpha.2 checks: [release readiness](RELEASE_READINESS.md).
 > The dated sections below retain historical evidence and limitations.
 
@@ -391,7 +391,7 @@ The sections below describe the earlier Claude/Codex verification history.
   `--template-menu` uses dynamic completion to preserve server order instead.
 - Claude test prompt submission returned `Not logged in`; model continuation is
   still BLOCKED. No credentials or provider settings were changed.
-- Both installed integrations updated. See [current usage](LOCAL_SETUP.md).
+- Both installed integrations updated. See [current usage](../LOCAL_SETUP.md).
 - Codex names now come from the adjacent `session_index.jsonl` when available;
   actual user requests supply fallback titles. Injected wrapper titles are repaired
   in AgentRef's derived cache without changing source history. Claude completion
@@ -414,7 +414,7 @@ At that stage, individual session autocomplete in the composer was unimplemented
 
 ## Follow-up: installed local @ integration
 
-See [LOCAL_SETUP.md](LOCAL_SETUP.md). Now installed: `claude@personal` in Codex,
+See [LOCAL_SETUP.md](../LOCAL_SETUP.md). Now installed: `claude@personal` in Codex,
 user-scoped `codex` MCP in Claude and Store Desktop MCP entry. Actual Codex CLI
 @claude autocomplete and native MCP elicitation session form were observed, with
 cancel returning without reading a source body. Actual Claude @codex autocomplete

@@ -14,7 +14,7 @@ session.append('user/message', {id:'u1', role:'user', source:{kind:'user'}, cont
 if (session.header.version === 4) {
     const require = createRequire(resolve(modulePath));
     const { Context } = await import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href);
-    const { default: Persistence } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-persistence-jsonl')).href);
+    const persistence = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-persistence-jsonl')).href);
     session.append('turn/start', {turn:1});
     session.append('step/start', {turn:1,step:1});
     const answer = 'Native API synthetic response';
@@ -23,7 +23,7 @@ if (session.header.version === 4) {
     session.append('turn/end', {turn:1,reason:{kind:'completed'}});
     const ctx = new Context();
     try {
-        await ctx.plugin(Persistence, {root:join(resolve(outputRoot),'sessions'),compression:'zstd'});
+        await ctx.plugin(persistence.default ?? persistence, {root:join(resolve(outputRoot),'sessions'),compression:'zstd'});
         const handle = await ctx.sessionPersistence.create(session.header);
         await handle.append(session.snapshotEvents());
         await handle.flush();

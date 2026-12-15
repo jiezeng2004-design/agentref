@@ -96,9 +96,17 @@ see the [current acceptance record](docs/CURRENT_ACCEPTANCE.md).
 
 - [Claude CLI / Desktop local Code tab](integrations/claude/README.md)
 - [OpenCode TUI: @agent → Tab → session dialog](integrations/opencode/agentref-tui/README.md)
+- [OpenCode Desktop with the experimental GUI plugin API: select a session and attach a quote](integrations/opencode/agentref-desktop/README.md)
 - [DSH Web: @agent → Tab → keyboard session selection](integrations/dsh/agentref-dsh/README.md)
 - [Post-send session selection for other receiving hosts](integrations/shared/README.md)
 - [Codex CLI / Desktop local tasks](integrations/codex/README.md)
+
+Run `python -m agentref doctor --clients` to see which Codex CLI and desktop
+executables were found, their versions, and the other CLI paths. This check
+runs without opening a session index. Use `--codex-desktop-bin PATH` for a
+custom desktop installation. To check either binary's MCP candidate search and
+selected-resource read against a synthetic Claude session, run
+`python scripts/check_native_mentions.py --codex-bin PATH` from this checkout.
 
 Integrations share the Python core through MCP or the CLI; the DSH Web and
 OpenCode TUI plugins invoke the CLI. For MCP, use `--workspace` for a fixed project, or
@@ -191,7 +199,7 @@ python scripts/demo.py
 
 Tests and deterministic demo use synthetic fixtures and temporary workspaces,
 never personal agent data. [Architecture](ARCHITECTURE.md),
-[format findings](SESSION_FORMAT_FINDINGS.md), [plan](IMPLEMENTATION_PLAN.md).
+[format findings](docs/SESSION_FORMAT_FINDINGS.md), [plan](docs/IMPLEMENTATION_PLAN.md).
 MIT licensed. No cloud sync, orchestration, vector database or long-term memory.
 
 ## Contributing

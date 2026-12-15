@@ -291,7 +291,7 @@ function createNativeSource() {
       const { rows, incomplete } = await fetchSessions(agent, match[2] || '', signal);
       if (signal.aborted) return [];
       const section = incomplete ? 'AgentRef · 索引可能不完整，候选可能缺失或过期' : 'AgentRef · 本地会话';
-      const candidates = rows.filter(row => row.agent === agent && valid(row.ref)).map(row => ({
+      const candidates = rows.filter(row => row.agent === agent && valid(row.ref) && row.ref.startsWith(agent + ':')).map(row => ({
         name: row.ref, label: row.title, icon: 'session', description: `${row.cwd || '未知工作区'} · ${row.updatedAt || '未知时间'}`,
         section, value: JSON.stringify({ kind: 'session', ref: row.ref, title: row.title })
       }));

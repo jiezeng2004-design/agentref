@@ -14,7 +14,8 @@ class DocumentationTests(unittest.TestCase):
         self.assertEqual(documented, actual)
 
     def test_local_documentation_links_exist(self):
-        for path in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]:
+        for path in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md"),
+                     *(ROOT / "quality").glob("*.md")]:
             for target in re.findall(r"\]\(([^)]+)\)", path.read_text(encoding="utf-8")):
                 if "://" in target or target.startswith("#"):
                     continue

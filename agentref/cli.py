@@ -47,7 +47,9 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     ls = sub.add_parser("sessions")
     ls.add_argument("--agent", choices=list(ADAPTERS))
-    ls.add_argument("--json", action="store_true")
+    output = ls.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true")
+    output.add_argument("--page-json", action="store_true", help="Return a bounded metadata page with nextOffset and index status")
     ls.add_argument("--query", default="", help="Filter sessions before serializing results")
     ls.add_argument("--limit", type=int, help="Maximum number of sessions to return (1..500)")
     ls.add_argument("--offset", type=int, default=0, help="Skip this many matching sessions")
@@ -56,7 +58,11 @@ def main(argv=None):
         p.add_argument("session", nargs="?", default="")
         p.add_argument("--agent", choices=list(ADAPTERS))
         p.add_argument("--workspace", type=Path, help="Explicitly authorize read-only inspection of this workspace")
-    sub.add_parser("doctor")
+        if command == "context":
+            p.add_argument("--exact", action="store_true", help="Read only the previously selected exact ref")
+    doctor = sub.add_parser("doctor")
+    doctor.add_argument("--clients", action="store_true", help="Check client executables without opening a session index")
+    doctor.add_argument("--codex-desktop-bin", type=Path, help="Desktop-bundled Codex executable for --clients")
     sub.add_parser("agent-menu", help="Unified @ganetref agent entry picker; no session indexing")
     mcp = sub.add_parser("mcp")
     mcp.add_argument("--workspace", type=Path)
@@ -65,6 +71,13 @@ def main(argv=None):
     mcp.add_argument("--template-menu", action="store_true", help="Use ordered dynamic resource completion in Claude instead of its fuzzy-ranked static list")
     mcp.add_argument("--allow-workspace-root", action="append", default=[], type=Path)
     args = parser.parse_args(argv)
+    if args.command == "doctor":
+        if args.codex_desktop_bin and not args.clients:
+            parser.error("--codex-desktop-bin requires --clients")
+        if args.clients:
+            from .clients import client_report
+            print(json.dumps(client_report(args.codex_desktop_bin), ensure_ascii=False, indent=2))
+            return 0
     if args.command == "sessions":
         if args.limit is not None and not 1 <= args.limit <= 500:
             parser.error("sessions --limit must be between 1 and 500")
@@ -97,7 +110,7 @@ def main(argv=None):
             return 0
         stats = index.refresh()
         warnings = list(dict.fromkeys(stats.get("errors", [])))
-        if warnings and args.command != "doctor":
+        if warnings and args.command != "doctor" and not getattr(args, "page_json", False):
             print("agentref: index incomplete; visible matches may be stale or partial. " + "; ".join(warnings), file=sys.stderr)
         if args.command == "doctor":
             from .parser import read_jsonl
@@ -109,14 +122,33 @@ def main(argv=None):
             result = {"version": __version__, "roots": {name: [{"path": str(p), "exists": p.is_dir()} for p in a.roots] for name, a in defaults.items()}, "database": index.db.execute("PRAGMA quick_check").fetchone()[0], "parser": "ok" if len(records) == 1 and warnings else "failed", "supportedFormats": supported_formats(), "refresh": stats}
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "sessions":
+            page_size = (args.limit or 50) if args.page_json else None
+            limit = page_size + 1 if page_size is not None else args.limit
             if args.query:
-                rows = index.matches(args.query, args.agent, limit=args.limit, offset=args.offset)
+                rows = index.matches(args.query, args.agent, limit=limit, offset=args.offset)
             else:
-                rows = index.sessions(args.agent, limit=args.limit, offset=args.offset)
-            print(json.dumps(rows, ensure_ascii=False, indent=2)) if args.json else display(rows)
+                rows = index.sessions(args.agent, limit=limit, offset=args.offset)
+            if args.page_json:
+                fields = ("ref", "agent", "title", "cwd", "updatedAt", "latestAgentState")
+                pagination = {"offset": args.offset, "limit": page_size, "hasMore": len(rows) > page_size}
+                if pagination["hasMore"]:
+                    pagination["nextOffset"] = args.offset + page_size
+                result = {"sessions": [{key: row[key] for key in fields} for row in rows[:page_size]],
+                          "pagination": pagination, "indexIncomplete": bool(warnings)}
+                print(json.dumps(result, ensure_ascii=False))
+            elif args.json:
+                print(json.dumps(rows, ensure_ascii=False, indent=2))
+            else:
+                display(rows)
         else:
             query = args.session.strip().lstrip("@").strip()
-            rows = index.matches(query, args.agent) if query else index.sessions(args.agent)
+            if getattr(args, "exact", False):
+                row = index.db.execute("SELECT * FROM sessions WHERE ref=?", (query,)).fetchone()
+                if row is None or row["agent"] not in defaults:
+                    raise ValueError("Selected session is no longer available")
+                rows = [dict(row)]
+            else:
+                rows = index.matches(query, args.agent) if query else index.sessions(args.agent)
             exact_ref = len(rows) == 1 and query == rows[0]["ref"]
             # A source name or empty query opens a picker, even with one candidate.
             bare_source = not query or query in defaults

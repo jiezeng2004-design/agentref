@@ -42,7 +42,7 @@ acceptance. CI runs it across its existing OS/Python matrix.
 
 These commands do not establish native host UI behavior, live-model continuation,
 remote CI success or release publication. Historical acceptance records remain
-in `VERIFICATION.md` and `RELEASE_READINESS.md`.
+in the [verification history](VERIFICATION.md) and [release readiness](RELEASE_READINESS.md).
 
 ## Adapter contracts and host setup
 

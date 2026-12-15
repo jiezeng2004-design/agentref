@@ -111,7 +111,8 @@ class ClaudeTitleTests(unittest.TestCase):
     def test_known_sideband_records_have_no_parse_warnings(self):
         records = [{"type": kind} for kind in (
             "agent-name", "api-request", "api-request-shape", "api-request-blob", "tools-used",
-            "pr-link", "relocated", "bridge-session")]
+            "pr-link", "relocated", "bridge-session", "session-owner", "permission-mode",
+            "data-flow-records", "derived-from")]
         session = self.write(user("Real request"), *records)
         self.assertEqual(session.parseWarnings, [])
         self.assertEqual(session.unknownTypes, [])
@@ -221,7 +222,7 @@ class ClaudeTitleTests(unittest.TestCase):
                     appended = self.append({"type": "ai-title", "aiTitle": "Appended AI"})
                     self.assertEqual(index.refresh()["bytesRead"], appended)
                     self.assertEqual(index.sessions()[0]["title"], "Desktop title" if source == "custom" else "Appended AI")
-                    self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 6)
+                    self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 8)
                 finally:
                     index.close()
 
@@ -248,7 +249,7 @@ class ClaudeTitleTests(unittest.TestCase):
                     self.assertFalse(result["errors"])
                     self.assertEqual(index.sessions()[0]["title"], "Desktop title" if custom else "Real request")
                     self.assertEqual(index.refresh()["bytesRead"], 0)
-                    self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 6)
+                    self.assertEqual(index.db.execute("PRAGMA user_version").fetchone()[0], 8)
                     self.assertEqual(self.path.read_bytes(), original)
                 finally:
                     index.close()

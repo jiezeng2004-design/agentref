@@ -328,7 +328,7 @@ class MentionTests(unittest.TestCase):
 
     def test_large_alias_inventory_uses_ordered_batches(self):
         self.index.refresh()
-        with patch("agentref.index.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
+        with patch("agentref._index_aliases.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
                 patch.object(self.index, "sessions", side_effect=AssertionError("large inventory should stream")):
             self.index.ensure_mention_alias_inventory("codex")
         self.assertEqual(self.index.db.execute(
@@ -343,8 +343,8 @@ class MentionTests(unittest.TestCase):
              "2026-01-01T00:00:00Z", f"synthetic::{n}", "unknown", n, 0, 0, "", 0)
             for n in range(1, 7)))
         self.index.db.commit()
-        with patch("agentref.index.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
-                patch("agentref.index.ALIAS_INVENTORY_BATCH_SIZE", 2):
+        with patch("agentref._index_aliases.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
+                patch("agentref._index_aliases.ALIAS_INVENTORY_BATCH_SIZE", 2):
             self.index.ensure_mention_alias_inventory("claude")
         aliases = dict(self.index.db.execute(
             "SELECT ref,alias FROM mention_aliases WHERE agent='claude' AND alias LIKE 'shared_title%'"))
@@ -362,7 +362,7 @@ class MentionTests(unittest.TestCase):
              "unknown", n, 0, 0, "", 0)
             for n, (ref, session_id, title) in enumerate(rows)))
         self.index.db.commit()
-        with patch("agentref.index.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
+        with patch("agentref._index_aliases.ALIAS_INVENTORY_STREAM_THRESHOLD", 0), \
                 patch("agentref.index.ALIAS_INVENTORY_BATCH_SIZE", 2):
             self.index.ensure_mention_alias_inventory("claude")
         aliases = dict(self.index.db.execute(
